@@ -52,6 +52,9 @@ cp env.example .env
 
 # (Optional) Generate a secure password for production
 # echo "POSTGRES_PASSWORD=$(openssl rand -base64 32)" >> .env
+
+# (Optional) VPN and Tor flags from VPNDetection instead of the ISP-name guess
+# echo "NEXT_PUBLIC_VPNDETECTION_ENABLED=true" >> .env
 ```
 
 ### 2. Start the Services

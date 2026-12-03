@@ -35,6 +35,8 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@database:5432/postgres
       NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://localhost:3001}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      NEXT_PUBLIC_VPNDETECTION_ENABLED: ${NEXT_PUBLIC_VPNDETECTION_ENABLED:-false}
+      NEXT_PUBLIC_VPNDETECTION_API_KEY: ${NEXT_PUBLIC_VPNDETECTION_API_KEY:-}
       NODE_ENV: ${NODE_ENV:-development}
 
 volumes:

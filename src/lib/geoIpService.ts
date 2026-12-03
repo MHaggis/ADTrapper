@@ -303,8 +303,12 @@ export class GeoIpService {
       let isVpn = false
       let isMalicious = false
 
+      // VPN and Tor flags from VPNDetection when enabled; null falls back to the checks below
+      const vpnDetection = await this.fetchVpnDetectionFlags(ip)
+
       // Check for TOR exit nodes (simplified check)
-      if (data.isp?.toLowerCase().includes('tor') ||
+      if (vpnDetection ? vpnDetection.isTor :
+          data.isp?.toLowerCase().includes('tor') ||
           data.org?.toLowerCase().includes('tor') ||
           data.proxy) {
         isTor = true
@@ -313,7 +317,7 @@ export class GeoIpService {
 
       // Check for VPN providers
       const vpnProviders = ['mullvad', 'protonvpn', 'expressvpn', 'nordvpn', 'pia', 'surfshark', 'ipvanish']
-      if (data.isp && vpnProviders.some(vpn => data.isp.toLowerCase().includes(vpn))) {
+      if (vpnDetection?.isVpn ?? (data.isp && vpnProviders.some(vpn => data.isp.toLowerCase().includes(vpn)))) {
         isVpn = true
         riskScore += 20
       }
@@ -344,6 +348,38 @@ export class GeoIpService {
       }
     } catch (error) {
       console.warn(`Error fetching GeoIP data for ${ip}:`, error)
+      return null
+    }
+  }
+
+  /**
+   * VPN and Tor flags from VPNDetection (https://vpndetection.io), opt-in with
+   * NEXT_PUBLIC_VPNDETECTION_ENABLED=true. It answers without a key; an optional
+   * NEXT_PUBLIC_VPNDETECTION_API_KEY is sent as apikey. isVpn is left undefined when
+   * an answer has no is_vpn, so the ISP check still applies. Null when off or on any error.
+   */
+  private async fetchVpnDetectionFlags(ip: string): Promise<{ isTor: boolean; isVpn?: boolean } | null> {
+    if (process.env.NEXT_PUBLIC_VPNDETECTION_ENABLED !== 'true') {
+      return null
+    }
+
+    try {
+      const apiKey = process.env.NEXT_PUBLIC_VPNDETECTION_API_KEY
+      const query = apiKey ? `?apikey=${encodeURIComponent(apiKey)}` : ''
+      const response = await fetch(`https://api.vpndetection.io/${encodeURIComponent(ip)}${query}`)
+
+      if (!response.ok) {
+        console.warn(`VPNDetection returned ${response.status} for IP ${ip}`)
+        return null
+      }
+
+      const data = await response.json()
+      return {
+        isTor: data.is_tor === true,
+        isVpn: typeof data.is_vpn === 'boolean' ? data.is_vpn : undefined
+      }
+    } catch (error) {
+      console.warn(`Error fetching VPNDetection flags for ${ip}:`, error)
       return null
     }
   }
